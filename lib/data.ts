@@ -1,7 +1,7 @@
 import sql from "@/lib/db";
 
 // fake slowness so the waterfall is visible (remove later)
-const delay = () => new Promise((resolve) => setTimeout(resolve, 1000));
+const delay = (ms = 1000) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function getLatestInvoices() {
   await delay();
@@ -21,7 +21,7 @@ export async function getInvoiceCount() {
 }
 
 export async function getPendingTotal(){
-    await delay();
+    await delay(3000);
     const [row] = await sql<{ total: number }[]>`
     SELECT COALESCE(SUM(amount), 0)::int AS total
     FROM invoices WHERE status = 'pending'

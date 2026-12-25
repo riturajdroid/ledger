@@ -1,6 +1,12 @@
 import { getLatestInvoices, getInvoiceCount, getPendingTotal } from "@/lib/data";
 
-export default async function DashboardPage() {
+export default async function DashboardPage(
+  {
+  searchParams,
+}: {
+  searchParams: Promise<{ name?: string }>;
+}
+) {
   console.time("dashboard data");
   //sequential fetching of data (waterfall)
 //   const invoices = await getLatestInvoices();//1sec
@@ -9,15 +15,20 @@ export default async function DashboardPage() {
 //total time: 3sec  
 
   //parallel fetching of data (faster)
-  const [invoices, count, pendingTotal] = await Promise.all([
+  const [params,invoices, count, pendingTotal] = await Promise.all([
+    searchParams,
     getLatestInvoices(),
     getInvoiceCount(),
     getPendingTotal()
-  ]);//combined time: 1sec. also , if one of the promises fails, the others will be cancelled and the error will be thrown
+  ]);
   console.timeEnd("dashboard data");
 
+  const name=params.name || "guest";
+  // Dynamic because this page reads searchParams (only known at request time)
   return (
     <main>
+      <h1>hello {name}</h1>
+      <p>Rendered at: {new Date().toLocaleTimeString()}</p>
       <h1>Dashboard</h1>
       <p>Total invoices: {count}</p>
 
@@ -34,4 +45,4 @@ export default async function DashboardPage() {
   );
 }
 
-export const dynamic = "force-dynamic";
+// export const revalidate = 10;

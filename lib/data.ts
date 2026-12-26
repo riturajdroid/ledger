@@ -28,3 +28,25 @@ export async function getPendingTotal(){
     `;
     return row.total;
 }
+
+const PAGE_SIZE = 6;
+
+export async function getFilteredInvoices(query: string, page: number) {
+  await delay();
+  const term = `%${query}%`;
+  return sql<{ id: string; name: string; amount: number; status: string }[]>`
+    SELECT invoices.id, customers.name, invoices.amount, invoices.status
+    FROM invoices JOIN customers ON invoices.customer_id = customers.id
+    WHERE customers.name ILIKE ${term} OR invoices.status ILIKE ${term}
+    ORDER BY invoices.date DESC, invoices.id
+    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`;
+}
+
+export async function getInvoicePages(query: string) {
+  const term = `%${query}%`;
+  const [row] = await sql<{ count: number }[]>`
+    SELECT COUNT(*)::int AS count
+    FROM invoices JOIN customers ON invoices.customer_id = customers.id
+    WHERE customers.name ILIKE ${term} OR invoices.status ILIKE ${term}`;
+  return Math.ceil(row.count / PAGE_SIZE);
+}

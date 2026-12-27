@@ -50,3 +50,15 @@ export async function getInvoicePages(query: string) {
     WHERE customers.name ILIKE ${term} OR invoices.status ILIKE ${term}`;
   return Math.ceil(row.count / PAGE_SIZE);
 }
+
+export async function getCustomers() {
+  return sql<{ id: string; name: string }[]>`
+    SELECT id, name FROM customers ORDER BY name`;
+}
+
+export async function getInvoiceById(id: string) {
+  const [invoice] = await sql<
+    { id: string; customer_id: string; amount: number; status: string }[]
+  >`SELECT id, customer_id, amount, status FROM invoices WHERE id = ${id}`;
+  return invoice;
+}

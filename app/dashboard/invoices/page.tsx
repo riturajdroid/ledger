@@ -3,6 +3,7 @@ import InvoiceTable from "./invoice-table";
 import Search from "./search";
 import Pagination from "./pagination";
 import { getInvoicePages } from "@/lib/data";
+import Link from "next/link";
 
 export default async function InvoicesPage({
     searchParams,
@@ -23,6 +24,7 @@ export default async function InvoicesPage({
             <Suspense key={`${query}-${page}`} fallback={<p>Loading...</p>}>
                 <InvoiceTable query={query} page={page} />
             </Suspense>
+            <Link href="/dashboard/invoices/create">New invoice</Link>
         </main>
     );
 }

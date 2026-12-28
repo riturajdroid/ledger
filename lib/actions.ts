@@ -17,16 +17,27 @@ export async function createInvoice(formData: FormData) {
     );
     const cents = Math.round(amount * 100);
 
-    await sql`
+    try {
+        await sql`
     INSERT INTO invoices (customer_id, amount, status, date)
     VALUES (${customerId}, ${cents}, ${status}, current_date)`;
+    } catch (error) {
+        console.error(error);
+        throw new Error("Could not create invoice");
+    }
 
     revalidatePath("/dashboard/invoices");
     redirect("/dashboard/invoices");
 }
 
 export async function deleteInvoice(id: string) {
-    await sql`DELETE FROM invoices WHERE id = ${z.uuid().parse(id)}`;
+    // throw new Error("test")//throws an error
+    try {
+        await sql`DELETE FROM invoices WHERE id = ${z.uuid().parse(id)}`;
+    } catch (error) {
+        console.error(error);
+        throw new Error("Could not delete invoice");
+    }
     revalidatePath("/dashboard/invoices");
 }
 
@@ -35,11 +46,16 @@ export async function updateInvoice(id: string, formData: FormData) {
         Object.fromEntries(formData)
     );
     const cents = Math.round(amount * 100);
-    await sql`
-    UPDATE invoices
-    SET customer_id = ${customerId}, amount = ${cents}, status = ${status}
-    WHERE id = ${z.uuid().parse(id)}
-  `;
+    try {
+        await sql`
+        UPDATE invoices
+        SET customer_id = ${customerId}, amount = ${cents}, status = ${status}
+        WHERE id = ${z.uuid().parse(id)}
+        `;
+    } catch (error) {
+        console.error(error);
+        throw new Error("Could not update invoice");
+    }
     revalidatePath("/dashboard/invoices");
     redirect("/dashboard/invoices");
 

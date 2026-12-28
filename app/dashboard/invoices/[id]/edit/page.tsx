@@ -1,16 +1,24 @@
 import { updateInvoice } from "@/lib/actions";
 import { getCustomers, getInvoiceById } from "@/lib/data";
+import { notFound } from "next/navigation";
+import {z} from "zod";
 
 export default async function EditInvoicePage(props: {
     params: Promise<{ id: string }>;
 }) {
     const params = await props.params;
     const invoiceId = params.id;
+
+    // Validate that invoiceId is a valid UUID without throwing an error
+    const parsedId = z.uuid().safeParse(invoiceId);
+    // Return the not-found page immediately before running any database queries
+    if (!parsedId.success)  notFound();
+
     const [invoice, customers] = await Promise.all([
-        getInvoiceById(invoiceId),
+        getInvoiceById(parsedId.data!),
         getCustomers()
     ]);
-    if (!invoice) return <p>Invoice not found.</p>;
+    if (!invoice) return notFound();
     //prefill the form using defaultValue
     const updateInvoiceWithId = updateInvoice.bind(null, invoice.id);
     return (

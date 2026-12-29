@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import sql from "@/lib/db";
+import { auth } from "@/auth";
 
 const InvoiceSchema = z.object({
   customerId: z.uuid({ error: "Select a customer." }),
@@ -21,6 +22,8 @@ export async function createInvoice(
   prevState: State,
   formData: FormData
 ): Promise<State> {
+  const session = await auth();
+  if (!session?.user) throw new Error("Unauthorized");
   const values = Object.fromEntries(formData);
   const result = InvoiceSchema.safeParse(values);
 
@@ -48,6 +51,8 @@ export async function createInvoice(
 }
 
 export async function deleteInvoice(id: string) {
+  const session = await auth();
+  if (!session?.user) throw new Error("Unauthorized");
     // throw new Error("test")//throws an error
     try {
         await sql`DELETE FROM invoices WHERE id = ${z.uuid().parse(id)}`;
@@ -63,6 +68,8 @@ export async function updateInvoice(
   prevState: State,
   formData: FormData
 ): Promise<State> {
+  const session = await auth();
+  if (!session?.user) throw new Error("Unauthorized");
   const rawValues = Object.fromEntries(formData);
   const parsed = InvoiceSchema.safeParse(rawValues);
 

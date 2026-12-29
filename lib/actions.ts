@@ -6,28 +6,45 @@ import { z } from "zod";
 import sql from "@/lib/db";
 
 const InvoiceSchema = z.object({
-    customerId: z.uuid(),
-    amount: z.coerce.number().positive(),
-    status: z.enum(["pending", "paid"]),
+  customerId: z.uuid({ error: "Select a customer." }),
+  amount: z.coerce.number().gt(0, { error: "Enter an amount above 0." }),
+  status: z.enum(["pending", "paid"], { error: "Select a status." }),
 });
 
-export async function createInvoice(formData: FormData) {
-    const { customerId, amount, status } = InvoiceSchema.parse(
-        Object.fromEntries(formData)
-    );
-    const cents = Math.round(amount * 100);
+export type State = {
+  message?: string;
+  errors?: { customerId?: string[]; amount?: string[]; status?: string[] };
+  values?: Record<string, FormDataEntryValue>;
+};
 
-    try {
-        await sql`
-    INSERT INTO invoices (customer_id, amount, status, date)
-    VALUES (${customerId}, ${cents}, ${status}, current_date)`;
-    } catch (error) {
-        console.error(error);
-        throw new Error("Could not create invoice");
-    }
+export async function createInvoice(
+  prevState: State,
+  formData: FormData
+): Promise<State> {
+  const values = Object.fromEntries(formData);
+  const result = InvoiceSchema.safeParse(values);
 
-    revalidatePath("/dashboard/invoices");
-    redirect("/dashboard/invoices");
+  if (!result.success) {
+    return {
+      message: "Fix the fields below.",
+      errors: z.flattenError(result.error).fieldErrors,
+      values,
+    };
+  }
+
+  const { customerId, amount, status } = result.data;
+
+  try {
+    await sql`
+      INSERT INTO invoices (customer_id, amount, status, date)
+      VALUES (${customerId}, ${Math.round(amount * 100)}, ${status}, current_date)`;
+  } catch (error) {
+    console.error(error);
+    return { message: "Could not create invoice.", values };
+  }
+
+  revalidatePath("/dashboard/invoices");
+  redirect("/dashboard/invoices");
 }
 
 export async function deleteInvoice(id: string) {
@@ -41,22 +58,39 @@ export async function deleteInvoice(id: string) {
     revalidatePath("/dashboard/invoices");
 }
 
-export async function updateInvoice(id: string, formData: FormData) {
-    const { customerId, amount, status } = InvoiceSchema.parse(
-        Object.fromEntries(formData)
-    );
-    const cents = Math.round(amount * 100);
-    try {
-        await sql`
-        UPDATE invoices
-        SET customer_id = ${customerId}, amount = ${cents}, status = ${status}
-        WHERE id = ${z.uuid().parse(id)}
-        `;
-    } catch (error) {
-        console.error(error);
-        throw new Error("Could not update invoice");
-    }
-    revalidatePath("/dashboard/invoices");
-    redirect("/dashboard/invoices");
+export async function updateInvoice(
+  id: string,
+  prevState: State,
+  formData: FormData
+): Promise<State> {
+  const rawValues = Object.fromEntries(formData);
+  const parsed = InvoiceSchema.safeParse(rawValues);
 
+  if (!parsed.success) {
+    return {
+      errors: z.flattenError(parsed.error).fieldErrors,
+      values: rawValues,
+      message: "Missing fields. Failed to update invoice.",
+    };
+  }
+
+  const { customerId, amount, status } = parsed.data;
+  const cents = Math.round(amount * 100);
+
+  try {
+    await sql`
+      UPDATE invoices
+      SET customer_id = ${customerId}, amount = ${cents}, status = ${status}
+      WHERE id = ${z.uuid().parse(id)}
+    `;
+  } catch (error) {
+    console.error(error);
+    return {
+      values: rawValues,
+      message: "Database error: Could not update invoice.",
+    };
+  }
+
+  revalidatePath("/dashboard/invoices");
+  redirect("/dashboard/invoices");
 }

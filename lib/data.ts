@@ -58,7 +58,7 @@ export async function getCustomers() {
 
 export async function getInvoiceById(id: string) {
   const [invoice] = await sql<
-    { id: string; customer_id: string; amount: number; status: string }[]
+    { id: string; customer_id: string; amount: number; status: "pending" | "paid" }[]
   >`SELECT id, customer_id, amount, status FROM invoices WHERE id = ${id}`;
   return invoice;
 }
